@@ -167,8 +167,8 @@ export class ImportExportService {
 
     let file: fs.File | null = null;
     try {
-      file = fs.openSync(sourceUri, fs.OpenMode.READ_ONLY);
-      const icsFile: IcsFile = this.icsService.fromIcs(file);
+      file = await fs.open(sourceUri, fs.OpenMode.READ_ONLY);
+      const icsFile: IcsFile = await this.icsService.fromIcs(file);
       const existing: Array<Plan> = await this.planRepository.findAll();
       const existingKeys: Array<string> = [];
       for (let index = 0; index < existing.length; index++) {
@@ -198,7 +198,7 @@ export class ImportExportService {
       return new ImportExportResult(false, 'ICS 导入失败');
     } finally {
       if (file !== null) {
-        fs.closeSync(file);
+        await fs.close(file);
       }
     }
   }

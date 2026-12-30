@@ -99,15 +99,15 @@ class ParsedContentLine {
  * - `toIcs(icsFile, file)` 传入内存对象与已打开的 `fs.File` 写出。
  *
  * 返回行为：
- * - `fromIcs()` 返回解析后的 `IcsFile`。
+ * - `fromIcs()` 异步返回解析后的 `IcsFile`。
  * - `toIcs()` 将内容写入目标文件，不关闭文件句柄。
  *
  * 副作用：
  * - `toIcs()` 会从当前文件起始位置覆盖写入；若目标文件已有更长旧内容，调用方应确保使用空文件或截断后的文件。
  */
 export class IcsService {
-  fromIcs(file: fs.File): IcsFile {
-    const content: string = this.readFileAsString(file);
+  async fromIcs(file: fs.File): Promise<IcsFile> {
+    const content: string = await this.readFileAsString(file);
     const unfoldedLines: string[] = this.unfoldLines(content);
     const icsFile: IcsFile = new IcsFile();
     const componentStack: IcsComponent[] = [];
@@ -218,7 +218,7 @@ export class IcsService {
     fs.writeSync(file.fd, serialized);
   }
 
-  private readFileAsString(file: fs.File): string {
+  private async readFileAsString(file: fs.File): Promise<string> {
     const chunkSize: number = 4096;
     const chunks: string[] = [];
     let offset: number = 0;
@@ -230,7 +230,7 @@ export class IcsService {
         offset: offset,
         length: chunkSize
       };
-      bytesRead = fs.readSync(file.fd, arrayBuffer, readOptions);
+      bytesRead = await fs.read(file.fd, arrayBuffer, readOptions);
       if (bytesRead > 0) {
         chunks.push(buffer.from(arrayBuffer, 0, bytesRead).toString());
         offset += bytesRead;
